@@ -525,15 +525,15 @@ const OR_URL="https://openrouter.ai/api/v1/chat/completions";
 const COMP_GROUPS=[
   ['🏆 National',['PNM','PNF','NM3','NF3']],
   ['🥈 Régional',['RM2','RF2','RM3','RF3']],
-  ['🥉 Départemental',['DM1','DF1','DM2','DF2','DM3','DF3']],
+  ['🥉 Départemental',['DM1','DF1','DM2','DF2','DM3','DF3','DM4','DF4']],
   ['👦 Jeunes régional',['RMU21','RFU21','RMU17','RFU17','RMU18','RFU18','RMU15','RFU15','RMU13','RFU13']],
   ['🧒 Jeunes départemental',['DMU18','DFU18','DMU17','DFU17','DMU15','DFU15','DMU13','DFU13','DMU11','DFU11']]
 ];
 const COMPS=[].concat(...COMP_GROUPS.map(g=>g[1]),['Autre']);
-const COMP_NIV_M=['PNM','NM3','RM2','RM3','DM1','DM2','DM3'],COMP_NIV_F=['PNF','NF3','RF2','RF3','DF1','DF2','DF3'];
+const COMP_NIV_M=['PNM','NM3','RM2','RM3','DM1','DM2','DM3','DM4'],COMP_NIV_F=['PNF','NF3','RF2','RF3','DF1','DF2','DF3','DF4'];
 // anciens codes (avant alignement sur les codes FFBB des convocations)
 const LEGACY_COMP={R2M:'RM2',R2F:'RF2',R3M:'RM3',R3F:'RF3',D1M:'DM1',D1F:'DF1',D2M:'DM2',D2F:'DF2',D3M:'DM3',D3F:'DF3',U21M:'RMU21',U21F:'RFU21'};
-const DEF_RATES={PNM:45,PNF:45,NM3:68,NF3:68,RM2:43,RF2:43,RM3:43,RF3:43,DM1:41,DF1:41,DM2:41,DF2:41,DM3:41,DF3:41,RMU21:37,RFU21:37,RMU18:34,RFU18:34,RMU17:34,RFU17:34,RMU15:34,RFU15:34,RMU13:34,RFU13:34,DMU18:34,DFU18:34,DMU17:34,DFU17:34,DMU15:34,DFU15:34,DMU13:34,DFU13:34,DMU11:34,DFU11:34,Autre:15};
+const DEF_RATES={PNM:45,PNF:45,NM3:68,NF3:68,RM2:43,RF2:43,RM3:43,RF3:43,DM1:41,DF1:41,DM2:41,DF2:41,DM3:41,DF3:41,DM4:41,DF4:41,RMU21:37,RFU21:37,RMU18:34,RFU18:34,RMU17:34,RFU17:34,RMU15:34,RFU15:34,RMU13:34,RFU13:34,DMU18:34,DFU18:34,DMU17:34,DFU17:34,DMU15:34,DFU15:34,DMU13:34,DFU13:34,DMU11:34,DFU11:34,Autre:15};
 function compLabel(c){
   if(c==='PNM')return 'PNM · Pré-National M';if(c==='PNF')return 'PNF · Pré-National F';
   if(c==='NM3')return 'NM3 · Nationale 3 M';if(c==='NF3')return 'NF3 · Nationale 3 F';
@@ -679,7 +679,7 @@ function mapComp(raw){
   if(COMPS.includes(t)&&t!=='Autre')return t;
   if(LEGACY_COMP[t])return LEGACY_COMP[t];
   const tp=t.replace(/P\d+$/,''); // ex. DFU18-P2 -> DFU18
-  if(/^[RD][MF][123]$/.test(t)||/^[RD][MF]U\d{2}$/.test(t)||/^N[MF][123]$/.test(t))return t; // code FFBB tel qu'imprimé
+  if(/^[RD][MF][1234]$/.test(t)||/^[RD][MF]U\d{2}$/.test(t)||/^N[MF][123]$/.test(t))return t; // code FFBB tel qu'imprimé
   if(/^[RD][MF]U\d{2}$/.test(tp))return tp;
   if(/PR[EÉ]\s*-?\s*NAT/.test(up)){if(/FEM|FILLE/.test(up))return 'PNF';if(/MASC|GARC/.test(up))return 'PNM';}
   return 'Autre';
