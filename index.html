@@ -300,7 +300,7 @@ canvas{width:100%!important;display:block}
 <div class="page" id="page-dash">
   <div class="mr">
     <label>Vue :</label>
-    <select id="d-per" onchange="renderDash()">
+    <select id="d-per" onchange="dPage.m=0;dPage.o=0;renderDash()">
       <option value="global">🌍 Global</option>
       <option value="year">📅 Année</option>
       <option value="month">🗓 Mois</option>
@@ -311,7 +311,7 @@ canvas{width:100%!important;display:block}
   <div class="stats" id="d-stats"></div>
   <div class="card" id="d-bk-year" style="display:none"><div class="card-t">Détail par année</div><div class="tw"><table><thead><tr><th>Année</th><th>Matchs</th><th>Obs.</th><th>Total</th></tr></thead><tbody id="d-bk-year-body"></tbody></table></div></div>
   <div class="card" id="d-bk-month" style="display:none"><div class="card-t" id="d-bk-month-t">Détail par mois</div><div class="tw"><table><thead><tr><th>Mois</th><th>Matchs</th><th>Obs.</th><th>Total</th></tr></thead><tbody id="d-bk-month-body"></tbody></table></div></div>
-  <div class="card"><div class="card-t">Déroulé de la période</div><div id="d-detail"></div></div>
+  <div class="card"><div class="card-t" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Déroulé de la période</span><span style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:400"><label for="d-size">Afficher</label><select id="d-size" onchange="dSetSize(this.value)"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></span></div><div id="d-detail"></div></div>
   <div class="card"><div class="card-t">Clubs arbitrés</div><div class="tags" id="d-clubs"></div></div>
   <div class="card"><div class="card-t">Collègues</div><div id="d-cols"></div></div>
   <div style="margin-top:6px"><button class="btn btn-grn" onclick="exportCSV()">⬇ Export CSV</button></div>
@@ -1084,8 +1084,13 @@ function bkRows(keyLen,list,obsList){
   return Object.keys(b).sort().reverse().map(k=>({k,...b[k]}));
 }
 
+let dSize=10;try{const v=parseInt(localStorage.getItem('arb_dsize'));if([10,20,50].includes(v))dSize=v;}catch(e){}
+const dPage={m:0,o:0};
+function dGo(k,d){dPage[k]=Math.max(0,dPage[k]+d);renderDash();}
+function dSetSize(v){dSize=parseInt(v)||10;dPage.m=0;dPage.o=0;try{localStorage.setItem('arb_dsize',dSize);}catch(e){}renderDash();}
 function renderDash(){
   const per=dPer();
+  {const ds=document.getElementById('d-size');if(ds)ds.value=String(dSize);}
   document.getElementById('d-mo-wrap').style.display=per==='month'?'flex':'none';
   document.getElementById('d-yr-wrap').style.display=per==='global'?'none':'flex';
   const list=getMonthMatchs();
@@ -1120,12 +1125,17 @@ function renderDash(){
   // Déroulé : matchs puis observations, avec sous-totaux
   const bd=x=>x.statut==='paye'?'<span class="bdg bdg-ok">Payé</span>':'<span class="bdg bdg-w">Attente</span>';
   const pl=p=>({Ligue:'Ligue',Comite:'Comité',Associations:'Assoc.'}[p]||p||'');
-  const sec=(titre,arr,vide)=>{
-    const rows=[...arr].sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))).map(x=>`<tr><td>${fd(x.date)}</td><td>${x.competition||''}</td><td>${x.club_dom||''}${x.club_ext?' – '+x.club_ext:''}</td><td>${pl(x.payeur)}</td><td>${bd(x)}</td><td><strong>${(x.indem||0).toFixed(2)}€</strong></td></tr>`).join('');
+  const sec=(key,titre,arr,vide)=>{
+    const sorted=[...arr].sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')));
+    const pages=Math.max(1,Math.ceil(sorted.length/dSize));
+    if(dPage[key]>=pages)dPage[key]=pages-1;
+    const from=dPage[key]*dSize;
+    const rows=sorted.slice(from,from+dSize).map(x=>`<tr><td>${fd(x.date)}</td><td>${x.competition||''}</td><td>${x.club_dom||''}${x.club_ext?' – '+x.club_ext:''}</td><td>${pl(x.payeur)}</td><td>${bd(x)}</td><td><strong>${(x.indem||0).toFixed(2)}€</strong></td></tr>`).join('');
     const sub=arr.reduce((s,x)=>s+(x.indem||0),0);
-    return `<div style="font-weight:700;margin:10px 0 4px">${titre} — ${arr.length} · ${sub.toFixed(2)} €</div><div class="tw"><table><thead><tr><th>Date</th><th>Comp.</th><th>Rencontre</th><th>Payeur</th><th>Statut</th><th>Montant</th></tr></thead><tbody>${rows||'<tr><td colspan="6">'+vide+'</td></tr>'}</tbody></table></div>`;
+    const nav=arr.length>dSize?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:.78rem;color:var(--mut)"><button class="btn" style="padding:5px 12px;background:var(--s2);color:var(--txt)" onclick="dGo('${key}',-1)" ${dPage[key]<=0?'disabled':''}>‹ Précédent</button><span>${from+1}–${Math.min(from+dSize,arr.length)} sur ${arr.length}</span><button class="btn" style="padding:5px 12px;background:var(--s2);color:var(--txt)" onclick="dGo('${key}',1)" ${dPage[key]>=pages-1?'disabled':''}>Suivant ›</button></div>`:'';
+    return `<div style="font-weight:700;margin:10px 0 4px">${titre} — ${arr.length} · ${sub.toFixed(2)} €</div><div class="tw"><table><thead><tr><th>Date</th><th>Comp.</th><th>Rencontre</th><th>Payeur</th><th>Statut</th><th>Montant</th></tr></thead><tbody>${rows||'<tr><td colspan="6">'+vide+'</td></tr>'}</tbody></table></div>${nav}`;
   };
-  document.getElementById('d-detail').innerHTML=sec('🏀 Matchs',list,'Aucun match sur la période')+sec('👁 Observations',obsList,'Aucune observation sur la période')+`<div style="margin-top:12px;font-weight:700;text-align:right">Total ${obsInclus()?'matchs + observations':'matchs'} : ${tot.toFixed(2)} €</div>`;
+  document.getElementById('d-detail').innerHTML=sec('m','🏀 Matchs',list,'Aucun match sur la période')+sec('o','👁 Observations',obsList,'Aucune observation sur la période')+`<div style="margin-top:12px;font-weight:700;text-align:right">Total ${obsInclus()?'matchs + observations':'matchs'} : ${tot.toFixed(2)} €</div>`;
   const clubs=[...new Set(list.map(m=>m.club_dom).filter(Boolean))];
   document.getElementById('d-clubs').innerHTML=clubs.length?clubs.map(c=>`<span class="tag">🏀 ${c}</span>`).join(''):'<span style="color:var(--mut);font-size:.8rem">Aucun match sur la période</span>';
   const cm={};list.forEach(m=>{if(m.collegue)cm[m.collegue]=(cm[m.collegue]||0)+1;});
