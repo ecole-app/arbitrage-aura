@@ -311,7 +311,7 @@ canvas{width:100%!important;display:block}
   <div class="stats" id="d-stats"></div>
   <div class="card" id="d-bk-year" style="display:none"><div class="card-t">Détail par année</div><div class="tw"><table><thead><tr><th>Année</th><th>Matchs</th><th>Obs.</th><th>Total</th></tr></thead><tbody id="d-bk-year-body"></tbody></table></div></div>
   <div class="card" id="d-bk-month" style="display:none"><div class="card-t" id="d-bk-month-t">Détail par mois</div><div class="tw"><table><thead><tr><th>Mois</th><th>Matchs</th><th>Obs.</th><th>Total</th></tr></thead><tbody id="d-bk-month-body"></tbody></table></div></div>
-  <div class="card"><div class="card-t" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Déroulé de la période</span><span style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:400"><label for="d-size">Afficher</label><select id="d-size" onchange="dSetSize(this.value)"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></span></div><div id="d-detail"></div></div>
+  <div class="card"><div class="card-t" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Déroulé de la période</span><span style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:400"><label for="d-size">Afficher</label><select id="d-size" class="sz-sel" onchange="dSetSize(this.value)"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></span></div><div id="d-detail"></div></div>
   <div class="card"><div class="card-t">Clubs arbitrés</div><div class="tags" id="d-clubs"></div></div>
   <div class="card"><div class="card-t">Collègues</div><div id="d-cols"></div></div>
   <div style="margin-top:6px"><button class="btn btn-grn" onclick="exportCSV()">⬇ Export CSV</button></div>
@@ -342,7 +342,7 @@ canvas{width:100%!important;display:block}
     </select>
     <button class="btn" style="padding:7px 12px;background:var(--s2);color:var(--txt)" onclick="resetMatchFilters()">✕ Réinitialiser</button>
   </div>
-  <div id="m-recap" style="font-size:.8rem;color:var(--mut);margin-bottom:10px"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap"><div id="m-recap" style="font-size:.8rem;color:var(--mut)"></div><span style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--mut)"><label for="m-size">Afficher</label><select id="m-size" class="sz-sel" onchange="dSetSize(this.value)"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></span></div>
   <div class="tw">
     <table>
       <thead><tr>
@@ -353,6 +353,7 @@ canvas{width:100%!important;display:block}
       <tbody id="m-body"></tbody>
     </table>
   </div>
+  <div id="m-nav" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:.78rem;color:var(--mut)"></div>
   <div class="empty" id="m-empty" style="display:none"><div class="ic">🏀</div><p>Aucun match</p></div>
 </div>
 
@@ -1085,12 +1086,12 @@ function bkRows(keyLen,list,obsList){
 }
 
 let dSize=10;try{const v=parseInt(localStorage.getItem('arb_dsize'));if([10,20,50].includes(v))dSize=v;}catch(e){}
-const dPage={m:0,o:0};
-function dGo(k,d){dPage[k]=Math.max(0,dPage[k]+d);renderDash();}
-function dSetSize(v){dSize=parseInt(v)||10;dPage.m=0;dPage.o=0;try{localStorage.setItem('arb_dsize',dSize);}catch(e){}renderDash();}
+const dPage={m:0,o:0,mm:0};let mSig='';
+function dGo(k,d){dPage[k]=Math.max(0,dPage[k]+d);if(k==='mm')renderMatchs();else renderDash();}
+function dSetSize(v){dSize=parseInt(v)||10;dPage.m=0;dPage.o=0;dPage.mm=0;try{localStorage.setItem('arb_dsize',dSize);}catch(e){}renderDash();renderMatchs();}
 function renderDash(){
   const per=dPer();
-  {const ds=document.getElementById('d-size');if(ds)ds.value=String(dSize);}
+  document.querySelectorAll('.sz-sel').forEach(e=>e.value=String(dSize));
   document.getElementById('d-mo-wrap').style.display=per==='month'?'flex':'none';
   document.getElementById('d-yr-wrap').style.display=per==='global'?'none':'flex';
   const list=getMonthMatchs();
@@ -1157,11 +1158,18 @@ function renderMatchs(){
   const cmpD=(a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.heure||'').localeCompare(String(b.heure||''));
   list.sort(so==='date-asc'?cmpD:so==='indem-desc'?(a,b)=>(b.indem||0)-(a.indem||0):so==='indem-asc'?(a,b)=>(a.indem||0)-(b.indem||0):so==='club'?(a,b)=>String(a.club_dom||'').localeCompare(String(b.club_dom||''),'fr'):(a,b)=>cmpD(b,a));
   const tb=document.getElementById('m-body'),em=document.getElementById('m-empty');
+  const sig=[from,to,pay,so].join('|');if(sig!==mSig){mSig=sig;dPage.mm=0;}
+  document.querySelectorAll('.sz-sel').forEach(e=>e.value=String(dSize));
+  const all=list;
   const totF=list.reduce((s,m)=>s+(m.indem||0),0);
   document.getElementById('m-recap').innerHTML=`<strong style="color:var(--txt)">${list.length}</strong> match${list.length>1?'s':''} · <strong style="color:var(--grn)">${totF.toFixed(2)} €</strong>`;
-  if(!list.length){tb.innerHTML='';em.style.display='block';return;}
+  const mnav=document.getElementById('m-nav');
+  if(!all.length){tb.innerHTML='';em.style.display='block';mnav.innerHTML='';return;}
   em.style.display='none';
-  tb.innerHTML=list.map(m=>`<tr>
+  const pages=Math.max(1,Math.ceil(all.length/dSize));if(dPage.mm>=pages)dPage.mm=pages-1;
+  const f0=dPage.mm*dSize;
+  mnav.innerHTML=all.length>dSize?`<button class="btn" style="padding:5px 12px;background:var(--s2);color:var(--txt)" onclick="dGo('mm',-1)" ${dPage.mm<=0?'disabled':''}>‹ Précédent</button><span>${f0+1}–${Math.min(f0+dSize,all.length)} sur ${all.length}</span><button class="btn" style="padding:5px 12px;background:var(--s2);color:var(--txt)" onclick="dGo('mm',1)" ${dPage.mm>=pages-1?'disabled':''}>Suivant ›</button>`:'';
+  tb.innerHTML=all.slice(f0,f0+dSize).map(m=>`<tr>
     <td>${fd(m.date)}</td>
     <td>${compBadge(m.competition)}${m.observe?'<span class="bdg" style="background:#2d1f52;color:#a78bfa;margin-left:3px">👁 Obs.</span>':''}</td>
     <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.club_dom||'—'}</td>
